@@ -33,6 +33,9 @@ function romaji(s) {
 // La particule は en fin de morceau se dit wa
 const romSeg = (s) => { const r = romaji(s.k || s.t); return s.t.endsWith('は') ? r.replace(/ha$/, 'wa') : r; };
 const INV = Object.entries(ROM).filter(([k]) => !/[ぢづを]/.test(k)).map(([k, r]) => [r, k]).concat([['wo', 'を'], ['si', 'し'], ['ti', 'ち'], ['tu', 'つ'], ['hu', 'ふ']]).sort((a, b) => b[0].length - a[0].length);
+const rom = (h, b = 'span') => `<${b} class="rom">${h}</${b}>`; // affiché seulement si les rōmaji sont activés
+// Texte français contenant du japonais
+const mixte = (s) => esc(s).replace(/[\u3040-\u30ff\u3400-\u9fff]+/g, (m) => `<span lang="ja">${m}</span>`);
 function versKana(s) {
   let o = '';
   while (s) {
@@ -53,9 +56,11 @@ function dire(t) {
 /* ---------- Mémoire et répétition espacée ---------- */
 const CLE = 'japonais-v1', PAS = [0, 1, 3, 7, 21, 60];
 const jour = () => { const d = new Date(); return Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); };
-let M = { srs: {}, perso: [], vus: 0 };
-const lireMemoire = (o) => ({ srs: o && typeof o.srs === 'object' && o.srs || {}, perso: Array.isArray(o && o.perso) ? o.perso.filter((k) => typeof k === 'string' && [...k].length === 1) : [], vus: +(o && o.vus) || 0 });
+let M = { srs: {}, perso: [], vus: 0, rom: false, lecons: {} };
+const lireMemoire = (o) => ({ srs: o && typeof o.srs === 'object' && o.srs || {}, perso: Array.isArray(o && o.perso) ? o.perso.filter((k) => typeof k === 'string' && [...k].length === 1) : [], vus: +(o && o.vus) || 0, rom: !!(o && o.rom), lecons: o && typeof o.lecons === 'object' && o.lecons || {} });
 try { M = lireMemoire(JSON.parse(localStorage.getItem(CLE))); } catch (e) { /* première ouverture */ }
+const majRom = () => { document.body.classList.toggle('avecrom', M.rom); for (const b of document.querySelectorAll('[data-a=romaji]')) { b.textContent = M.rom ? 'Rōmaji : oui' : 'Rōmaji : non'; b.setAttribute('aria-pressed', M.rom); } };
+const btRom = () => `<button class="bt p" data-a="romaji" aria-pressed="${M.rom}">Rōmaji : ${M.rom ? 'oui' : 'non'}</button>`;
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(M)); } catch (e) { /* stockage indisponible */ } };
 // b : palier (0 à 6). d : jour de la prochaine révision. 6 = réussi encore 60 jours après
 function noter(id, ok) {
@@ -161,17 +166,18 @@ function caracteres(t) {
   return o.map((c) => {
     if (K.has(c)) return `<button class="k" data-a="fiche" data-v="${c}"><b lang="ja">${c}</b>${esc(K.get(c).fr.split(', ').slice(0, 2).join(', '))}</button>`;
     if (!estKana(c[0])) return '';
-    const r = c === 'ー' ? 'voyelle longue' : /^[っッ]$/.test(c) ? 'consonne doublée' : romaji(c);
+    const r = c === 'ー' ? 'voyelle longue' : /^[っッ]$/.test(c) ? 'consonne doublée' : rom(romaji(c));
     return `<button data-a="fiche" data-v="${c}"><b lang="ja">${c}</b>${r}</button>`;
   }).join('');
 }
-const decomp = (segs) => `<div class="dec">${segs.filter((s) => s.m).map((s) => `<div><strong lang="ja">${esc(s.t)}</strong><span>${esc(s.m)}<small>${s.k !== s.t ? ja(s.k) + ', ' : ''}${romSeg(s)}</small></span><div class="car">${caracteres(s.t)}</div></div>`).join('')}</div>`;
+const decomp = (segs) => `<div class="dec">${segs.filter((s) => s.m).map((s) => `<div><strong lang="ja">${esc(s.t)}</strong><span>${esc(s.m)}<small>${s.k !== s.t ? ja(s.k) : ''}${rom((s.k !== s.t ? ', ' : '') + romSeg(s))}</small></span><div class="car">${caracteres(s.t)}</div></div>`).join('')}</div>`;
 const ecoute = (t) => `<button class="bt p" data-a="dire" data-v="${esc(t)}">Écouter</button>`;
 
 /* ---------- Exercices ---------- */
 let ex = null; // exercice affiché : { type, ..., suite(ok) }
 const tete = (t, d) => `<div class="ligne"><h1>${t}</h1><b>${d || ''}</b></div>`;
 
+const romPhrase = (S) => rom(S.map(romSeg).join(' ').replace(/ 。/g, '.').replace(/ 、/g, ','), 'p');
 function lecture(l, info, filtres, suite) {
   ex = { suite, id: l.id };
   const kana = l.segs.map((s) => s.k || s.t).join('');
@@ -179,7 +185,7 @@ function lecture(l, info, filtres, suite) {
   <div class="scene ${l.cat}"><div class="obj" lang="ja">${l.segs.map((s) => `<span>${esc(s.t)}</span>`).join('<wbr>')}</div></div>
   <div class="corps" id="bas"><p>Lis à voix haute et devine le sens. Puis vérifie.</p><button class="bt n" data-a="montrer">Vérifier</button></div>`;
   ex.montrer = () => {
-    $('#bas').innerHTML = `<div><p class="kana">${ja(kana)}</p><p class="pt">${l.segs.map(romSeg).join(' ').replace(/ 。/g, '.').replace(/ 、/g, ',')}</p><p class="sens">${esc(l.fr)}</p></div>
+    $('#bas').innerHTML = `<div><p class="kana">${ja(kana)}</p>${romPhrase(l.segs)}<p class="sens">${esc(l.fr)}</p></div>
     <div class="deux"><button class="bt" data-a="non">À revoir</button><button class="bt r" data-a="oui">Je l’ai lu</button></div>
     <div class="ligne"><h2>Mot par mot</h2>${ecoute(l.jp)}</div>${decomp(l.segs)}`;
   };
@@ -189,33 +195,122 @@ function mot(m, info, suite) {
   vue.innerHTML = `<div class="tete">${tete('Vocabulaire', info)}<div class="verbe" lang="ja" style="text-align:center;padding:26px 0">${esc(m.t)}</div></div>
   <div class="corps" id="bas"><p>Comment ça se lit, et qu’est-ce que ça veut dire ?</p><button class="bt n" data-a="montrer">Vérifier</button></div>`;
   ex.montrer = () => {
-    $('#bas').innerHTML = `<div><p class="kana">${ja(m.k)}, ${romaji(m.k)}</p><p class="sens">${esc(m.m)}</p></div>
+    $('#bas').innerHTML = `<div><p class="kana">${ja(m.k)}${rom(', ' + romaji(m.k))}</p><p class="sens">${esc(m.m)}</p></div>
     <div class="deux"><button class="bt" data-a="non">À revoir</button><button class="bt r" data-a="oui">Je le savais</button></div>
     <div class="ligne"><h2>Caractère par caractère</h2>${ecoute(m.k)}</div><div class="car">${caracteres(m.t)}</div>
-    <div><h2>Vu dans</h2><p style="font-size:21px;font-weight:700">${ja(m.src.jp)}</p><p>${esc(m.src.fr)}</p></div>`;
+    ${m.src ? `<div><h2>Vu dans</h2><p style="font-size:21px;font-weight:700">${ja(m.src.jp)}</p><p>${esc(m.src.fr)}</p></div>` : `<p>Mot de la leçon « ${mixte(m.lecon.titre)} ».</p>`}`;
   };
 }
-function verbe(f, info, filtres, suite) {
-  const q = question(f), x = q.x;
+const recents = [];
+function verbe(f, info, suite) {
+  const q = question(f, recents), x = q.x, F = FORMES[f], s = M.srs['V:' + f], debut = !s || s.b < 1;
+  recents.push(q.p); if (recents.length > 40) recents.shift();
   ex = { suite, id: 'V:' + f };
-  const phrase = (r) => [...q.avant.map((a) => a.t)].map(esc).join('、') + `<u>${r}</u>` + q.apres.map((a) => esc(a.t)).join('') + q.fin;
-  vue.innerHTML = `<div class="tete rouge">${tete('Verbes', info)}${filtres || ''}<div class="ligne" style="align-items:center"><div><div class="verbe" lang="ja">${esc(x.v)}</div>${ja(x.k)}, ${esc(x.fr)}</div><div class="forme">${esc(FORMES[f].nom)}</div></div></div>
-  <div class="corps"><p class="phrase" lang="ja" id="ph">${phrase('？')}</p>
+  const phrase = (r) => q.avant.map((a) => esc(a.t)).join('') + `<u>${r}</u>` + q.apres.map((a) => esc(a.t)).join('') + '。';
+  vue.innerHTML = `<div class="tete rouge">${tete('Verbes', info)}<div class="ligne" style="align-items:center"><div><div class="verbe" lang="ja">${esc(x.v)}</div>${ja(x.k)}${rom(', ' + romaji(x.k))}, ${esc(x.fr)}</div><div class="forme">${mixte(F.nom)}</div></div></div>
+  <div class="corps"><p><b>Complète la phrase.</b> ${mixte(F.d)}</p>${debut ? `<p class="aide">${mixte(q.regle)}</p>` : '<div id="ind"><button class="bt p" data-a="indice">Voir un indice</button></div>'}
+  <p class="phrase" lang="ja" id="ph">${phrase('？')}</p>
   <div class="deux rep">${q.opts.map((o) => `<button data-a="choix" data-v="${esc(o)}" lang="ja">${esc(o)}</button>`).join('')}</div><div class="corps" id="bas" style="padding:0" aria-live="polite"></div></div>`;
+  ex.indice = () => { $('#ind').outerHTML = `<p class="aide">${mixte(q.regle)}</p>`; };
   ex.choix = (v) => {
     if (ex.fait) return; ex.fait = true;
     const ok = v === q.ok; ex.ok = ok;
-    $('#ph').innerHTML = phrase(esc(q.ok));
-    for (const b of vue.querySelectorAll('.rep button')) {
-      b.disabled = true;
-      if (b.dataset.v === q.ok) { b.className = 'ok'; b.insertAdjacentHTML('beforeend', '<small lang="fr">Bonne réponse</small>'); }
-      else if (b.dataset.v === v) { b.className = 'non'; b.insertAdjacentHTML('beforeend', '<small lang="fr">Ton choix</small>'); }
-    }
-    const segs = [...q.avant, { t: q.ok, k: q.kana, m: `${x.fr} (${FORMES[f].nom.toLowerCase()})` }, ...q.apres];
-    $('#bas').innerHTML = `<div class="verdict"><b>${ok ? 'Juste.' : 'Raté, elle reviendra bientôt.'}</b><span>${esc(q.regle)}</span></div>
-    <button class="bt n" data-a="suivant">Suivant</button><div class="ligne"><h2>Mot par mot</h2>${ecoute(segs.map((s) => s.t).join(''))}</div>${decomp(segs)}`;
+    $('#ph').innerHTML = phrase(esc(q.ok)); if ($('#ind')) $('#ind').remove(); const ai = $('.aide'); if (ai) ai.remove();
+    marquer(q.ok, v);
+    const segs = [...q.avant, { t: q.ok, k: q.kana, m: `${x.fr} (${F.nom.toLowerCase()})` }, ...q.apres];
+    $('#bas').innerHTML = `<div class="verdict"><b>${ok ? 'Juste.' : 'Raté, elle reviendra bientôt.'}</b><p class="sens">${esc(q.fr)}</p><p class="kana">${ja(segs.map((a) => a.k || a.t).join('') + '。')}</p>${romPhrase(segs)}<p>${mixte(q.regle)}</p></div>
+    <button class="bt n" data-a="suivant">Suivant</button>${ok ? '' : `<button class="bt" data-a="aide" data-v="${LECON_FORME[f]}">Revoir la leçon</button>`}<div class="ligne"><h2>Mot par mot</h2>${ecoute(segs.map((a) => a.t).join(''))}</div>${decomp(segs)}`;
     $('#bas .bt.n').scrollIntoView({ block: 'nearest' });
   };
+}
+function marquer(bon, v) {
+  for (const b of vue.querySelectorAll('.rep button')) {
+    b.disabled = true;
+    if (b.dataset.v === bon) { b.className = 'ok'; b.insertAdjacentHTML('beforeend', '<small lang="fr">Bonne réponse</small>'); }
+    else if (b.dataset.v === v) { b.className = 'non'; b.insertAdjacentHTML('beforeend', '<small lang="fr">Ton choix</small>'); }
+  }
+}
+
+/* ---------- Leçons ---------- */
+const faite = (id) => id in M.lecons, suivante = () => LECONS.find((l) => !faite(l.id));
+const mots = (L) => `<div class="mots">${L.map((m) => `<button data-a="dire" data-v="${esc(m.k)}"><b lang="ja">${esc(m.t)}</b><span>${esc(m.m)}<small>${m.k !== m.t ? ja(m.k) : ''}${rom((m.k !== m.t ? ', ' : '') + romaji(m.k))}</small></span></button>`).join('')}</div><p class="pt">Touche un mot pour l’entendre.</p>`;
+const coursHTML = (l) => l.corps.map((c) => c.c === 'T' ? `<p>${mixte(c.t)}</p>` : c.c === '!' ? `<p class="piege"><b>Piège</b> ${mixte(c.t)}</p>` : c.c === 'E'
+  ? `<div class="exemple"><p class="phrase" lang="ja">${c.segs.map((s) => esc(s.t)).join('')}</p><p class="kana">${ja(c.segs.map((s) => s.k || s.t).join(''))}</p>${romPhrase(c.segs)}<p>${mixte(c.fr)}</p><details><summary>Mot par mot</summary>${decomp(c.segs)}${ecoute(c.segs.map((s) => s.t).join(''))}</details></div>` : mots(l.mots)).join('')
+  || mots(l.mots);
+const nf = (n) => n.toLocaleString('fr-FR').replace(/\s/g, '\u00a0');
+const alea = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const qcm = (q, ok, faux, exp, grand) => ({ q, ok, opts: melange([ok, ...[...new Set(faux)].filter((x) => x !== ok).slice(0, 3)]), ex: exp, grand });
+const JOURS = { 1: 'ついたち', 2: 'ふつか', 3: 'みっか', 4: 'よっか', 5: 'いつか', 6: 'むいか', 7: 'なのか', 8: 'ようか', 9: 'ここのか', 10: 'とおか', 14: 'じゅうよっか', 20: 'はつか', 24: 'にじゅうよっか' };
+const GEN = {
+  nombre(yen) {
+    const n = yen ? alea(3, 98) * 50 : hasard([alea(11, 99), alea(1, 9) * 100, alea(101, 999), alea(1, 9) * 1000 + alea(0, 9) * 100, alea(1, 9) * 10000]), x = nombre(n), s = String(n), f = [];
+    for (let i = 0; i < 12; i++) { const d = s.split(''), j = alea(0, d.length - 1); d[j] = String(alea(j ? 0 : 1, 9)); f.push(+d.join('')); }
+    f.unshift(n * 10, n > 99 ? Math.round(n / 10) : n + 10);
+    const u = yen ? ' yens' : '';
+    return qcm(x.t + (yen ? '円' : ''), nf(n) + u, melange(f).map((y) => nf(y) + u), `${x.t}${yen ? '円' : ''} se lit ${x.k}${yen ? 'えん' : ''}.`, 1);
+  },
+  prix: () => GEN.nombre(true),
+  heure() {
+    const h = alea(1, 11), pm = Math.random() < 0.5, d = Math.random() < 0.5, e = (H, D) => `${(H + 24) % 24} h${D ? ' 30' : ''}`, H = h + (pm ? 12 : 0);
+    return qcm(`${pm ? '午後' : '午前'}${nombre(h).t}時${d ? '半' : ''}`, e(H, d), melange([e(H + 12, d), e(H, !d), e(H + 1, d)]), `Se lit ${pm ? 'ごご' : 'ごぜん'}${HK[h]}じ${d ? 'はん' : ''}. ${pm ? '午後 : après-midi, donc + 12.' : '午前 : le matin.'}`, 1);
+  },
+  date() {
+    const m = alea(1, 12), d = alea(1, 28), e = (D, X) => `${D === 1 ? '1er' : D} ${MOIS[X]}`, k = JOURS[d] || nombre(d).k.replace(/なな$/, 'しち').replace(/きゅう$/, 'く') + 'にち', a = m % 12 + 1;
+    return qcm(`${nombre(m).t}月${nombre(d).t}日`, e(d, m), melange([e(d, a), e(d % 28 + 1, m), e(d % 28 + 1, a), e(m, d <= 12 ? d : a)]), `Se lit ${{ 4: 'し', 7: 'しち', 9: 'く' }[m] || nombre(m).k}がつ${k}.`, 1);
+  },
+  groupe() {
+    const x = hasard(VERBES), n = ['', 'Groupe 1', 'Groupe 2', 'Groupe 3'], pi = x.g === 1 && /[いきしちにひみりえけせてねへめれ]る$/.test(x.k);
+    return { q: x.v, sous: `${x.k}, ${x.fr}`, ok: n[x.g], opts: n.slice(1), grand: 1, ex: `${pi ? 'Piège : il ressemble au groupe 2, mais c’est un groupe 1. ' : ''}Forme polie : ${conj(x.v, x.g, 'poli')}.` };
+  }
+};
+function questions(l) {
+  const Q = l.q.map((q) => ({ ...q, opts: melange(q.opts) }));
+  if (l.gen) { const vus = new Set(); for (let i = 0; i < 80 && vus.size < 6; i++) { const q = GEN[l.gen](); if (!vus.has(q.q) && q.opts.length > 2) { vus.add(q.q); Q.push(q); } } }
+  else if (l.mots.length) for (const [i, m] of melange(l.mots).slice(0, l.q.length ? 5 : 8).entries()) {
+    const a = melange(l.mots.filter((y) => y !== m)), fin = `${m.t}${m.k !== m.t ? ` se lit ${m.k}` : ''} : ${m.m}.`;
+    Q.push(i % 2 ? { ...qcm(`Comment dit-on « ${m.m} » ?`, m.t, a.map((y) => y.t), fin) } : qcm(m.t, m.m, a.map((y) => y.m), fin, 1));
+  }
+  return Q;
+}
+function quiz(l) {
+  const Q = questions(l); let i = 0, bon = 0;
+  const pose = () => {
+    if (i >= Q.length) return finLecon(l, bon, Q.length);
+    const q = Q[i];
+    ex = { suite() { i++; pose(); } };
+    vue.innerHTML = `<div class="tete">${tete('Questions', `${i + 1} sur ${Q.length}`)}${q.grand ? `<div class="verbe" lang="ja" style="text-align:center;padding:14px 0">${esc(q.q)}</div>${q.sous ? `<p style="text-align:center">${mixte(q.sous)}</p>` : ''}` : `<p class="sens">${mixte(q.q)}</p>`}</div>
+    <div class="corps"><p>${q.grand ? (l.gen === 'groupe' ? 'À quel groupe appartient ce verbe ?' : 'Qu’est-ce que ça veut dire ?') : 'Choisis la bonne réponse.'}</p><div class="rep un">${q.opts.map((o) => `<button data-a="choix" data-v="${esc(o)}">${mixte(o)}</button>`).join('')}</div><div class="corps" id="bas" style="padding:0" aria-live="polite"></div></div>`;
+    ex.choix = (v) => {
+      if (ex.fait) return; ex.fait = true; const ok = v === q.ok; if (ok) bon++;
+      marquer(q.ok, v);
+      $('#bas').innerHTML = `<div class="verdict"><b>${ok ? 'Juste.' : 'Raté.'}</b><p>${mixte(q.ex)}</p></div><button class="bt n" data-a="suivant">Suivant</button>`;
+      $('#bas .bt.n').scrollIntoView({ block: 'nearest' });
+    };
+    vue.scrollTop = 0;
+  };
+  pose();
+}
+const btForme = (f) => `<button class="bt" data-a="serie" data-v="${f}">${mixte('5 phrases : ' + FORMES[f].nom)}</button>`;
+function finLecon(l, bon, sur) {
+  ex = null; M.lecons[l.id] = jour(); garder(); prevue = null;
+  const s = suivante();
+  vue.innerHTML = `<div class="tete"><h1>Leçon terminée</h1><p><b class="gros">${bon} sur ${sur}</b>réponses justes</p></div><div class="corps">${bon < sur * 0.6 ? '<p>Relis la leçon avant de continuer, c’est normal au début.</p>' : ''}
+  ${l.formes.length ? `<h2>Entraîne-toi</h2>${l.formes.map(btForme).join('')}<p class="pt">Ces formes entrent maintenant dans ta séance du jour.</p>` : l.mots.length ? '<p>Ces mots entrent maintenant dans ta séance du jour.</p>' : ''}
+  ${s ? `<a class="bt r" href="#lecon-${s.id}">Leçon suivante</a><p>${mixte(s.titre)}</p>` : '<p>Tu as fait toutes les leçons.</p>'}<button class="bt" data-a="quiz" data-v="${l.id}">Refaire les questions</button><a class="bt" href="#apprendre">Toutes les leçons</a></div>`;
+  vue.scrollTop = 0;
+}
+function serie(F, n) {
+  let i = 0, bon = 0;
+  const pose = () => {
+    if (i >= n) {
+      ex = null; prevue = null;
+      vue.innerHTML = `<div class="tete"><h1>Série finie</h1><p><b class="gros">${bon} sur ${n}</b>réponses justes</p></div><div class="corps"><button class="bt r" data-a="serie" data-v="${F.join()}">Refaire une série</button>${F.length === 1 ? `<a class="bt" href="#lecon-${LECON_FORME[F[0]]}" data-a="aller">Revoir la leçon</a>` : ''}<a class="bt" href="#apprendre" data-a="aller">Toutes les leçons</a></div>`;
+      return;
+    }
+    const f = F.length > 1 ? hasard(F) : F[0];
+    verbe(f, `${i + 1} sur ${n}`, (ok) => { noter('V:' + f, ok); if (ok) bon++; i++; pose(); }); vue.scrollTop = 0;
+  };
+  pose();
 }
 function tracer(k, info, suite) {
   const x = K.get(k); if (!x) return suite(null);
@@ -235,15 +330,18 @@ function tracer(k, info, suite) {
 }
 
 /* ---------- Séance du jour ---------- */
-const formesOuvertes = () => { // un niveau s'ouvre quand le précédent est lancé
-  const n = (v) => Object.keys(FORMES).filter((f) => FORMES[f].niv === v), pret = (v) => n(v).every((f) => (M.srs['V:' + f] || {}).b >= 2);
-  return [...n(1), ...(pret(1) ? n(2) : []), ...(pret(1) && pret(2) ? n(3) : [])];
-};
+// Une forme entre dans la séance quand sa leçon est faite
+const formesOuvertes = () => Object.keys(FORMES).filter((f) => faite(LECON_FORME[f]) || M.srs['V:' + f]);
+// Les mots des leçons aussi
+for (const l of LECONS) for (const m of l.mots) {
+  const d = MOTS.find((y) => y.t === m.t && y.k === m.k);
+  if (!d) MOTS.push({ id: MOTS.some((y) => y.t === m.t) ? `M:${m.t}/${m.k}` : 'M:' + m.t, ...m, lecon: l });
+}
 const kanjiPerso = () => M.perso.filter((k) => K.has(k));
 function composer() {
   const prend = (ids, n, neufs) => { const d = melange(ids.filter(du)).slice(0, n); return [...d, ...melange(ids.filter((i) => !M.srs[i])).slice(0, Math.min(neufs, n - d.length))]; };
   const q = [
-    ...prend(LECTURES.map((l) => l.id), 5, 3), ...prend(MOTS.map((m) => m.id), 8, 4),
+    ...prend(LECTURES.map((l) => l.id), 5, 3), ...prend(MOTS.filter((m) => !m.lecon || faite(m.lecon.id)).map((m) => m.id), 8, 4),
     ...prend(formesOuvertes().map((f) => 'V:' + f), 6, 6), ...prend(kanjiPerso().map((k) => 'K:' + k), 5, 3)
   ];
   return melange(q);
@@ -259,18 +357,18 @@ function jouer() {
   };
   if (id[0] === 'L') lecture(LECTURES.find((l) => l.id === id), info, '', suite);
   else if (id[0] === 'M') mot(MOTS.find((m) => m.id === id), info, suite);
-  else if (id[0] === 'V') verbe(c, info, '', suite);
+  else if (id[0] === 'V') verbe(c, info, suite);
   else tracer(c, info, suite);
   vue.scrollTop = 0;
 }
 function bilan() {
   const s = seance; seance = null; prevue = null; ex = null;
-  const nom = (id) => id[0] === 'V' ? esc(FORMES[id.slice(2)].nom) : ja(id.slice(2));
+  const nom = (id) => id[0] === 'V' ? mixte(FORMES[id.slice(2)].nom) : ja(id.slice(2).split('/')[0]);
   vue.innerHTML = `<div class="tete"><h1>Séance finie</h1><p><b class="gros">${s.ok} sur ${s.fait}</b>réponses justes</p></div><div class="corps">${s.rate.length ? `<h2>À surveiller</h2><div class="dec">${s.rate.map((i) => `<div style="display:block;font-size:20px;font-weight:700">${nom(i)}</div>`).join('')}</div>` : '<p>Aucune erreur aujourd’hui.</p>'}<a class="bt n" href="#accueil" data-a="aller">Retour à l’accueil</a></div>`;
 }
 
 /* ---------- Écrans ---------- */
-const filt = { cat: 'tout', niv: 1, dico: 'freq', kana: 'h', mode: 'dico', q: '', pad: false, max: 40 };
+const filt = { cat: 'tout', dico: 'freq', kana: 'h', mode: 'dico', q: '', pad: false, max: 40 };
 const puces = (cle, opts) => `<div class="puces">${opts.map(([v, l]) => `<button data-a="filtre" data-c="${cle}" data-v="${v}" aria-pressed="${String(filt[cle]) === String(v)}">${l}</button>`).join('')}</div>`;
 let dernier = null;
 const V = {
@@ -279,8 +377,9 @@ const V = {
     const n = (c) => prevue.filter((i) => i[0] === c).length;
     const court = LECTURES.filter((l) => l.cat === 'menu' && l.jp.length >= 2 && l.jp.length <= 5), j = jour(), mur = [0, 1, 2].map((i) => court[(j * 3 + i) % court.length]);
     vue.innerHTML = `<div class="tete"><h1>Ta séance du jour</h1><div class="mur" lang="ja">${mur.map((l) => `<span>${esc(l.jp)}</span>`).join('')}</div></div>
-    <div class="corps"><div class="seance"><div><span>Textes à lire</span><b>${n('L')}</b></div><div><span>Mots</span><b>${n('M')}</b></div><div><span>Conjugaisons</span><b>${n('V')}</b></div><div><span>Kanji à tracer</span><b>${n('K')}</b></div></div>
-    ${prevue.length ? `<button class="bt r" data-a="seance"><span>Commencer</span></button>` : '<p>Tout est fait pour aujourd’hui. Tu peux continuer librement avec Lire et Verbes.</p>'}
+    <div class="corps">${suivante() ? `<a class="carte" href="#lecon-${suivante().id}"><small>${Object.keys(M.lecons).length ? 'Prochaine leçon' : 'Commence par cette leçon'}</small><b>${mixte(suivante().titre)}</b></a>` : ''}<div class="seance"><div><span>Textes à lire</span><b>${n('L')}</b></div><div><span>Mots</span><b>${n('M')}</b></div><div><span>Conjugaisons</span><b>${n('V')}</b></div><div><span>Kanji à tracer</span><b>${n('K')}</b></div></div>
+    ${prevue.length ? `<button class="bt r" data-a="seance"><span>Commencer</span></button>` : '<p>Tout est fait pour aujourd’hui. Tu peux continuer librement avec Lire et Apprendre.</p>'}
+    ${formesOuvertes().length ? '' : '<p class="pt">Les conjugaisons arrivent dans la séance dès que tu as fait leur leçon.</p>'}
     ${kanjiPerso().length ? '' : '<p class="pt">Pour avoir des kanji à tracer, ajoute-les depuis leur fiche dans le dictionnaire.</p>'}</div>`;
   },
   lire() {
@@ -289,10 +388,15 @@ const V = {
     const l = L.filter((x) => x.id !== dernier).map((x) => [poids(x), x]).sort((a, b) => a[0] - b[0])[0][1]; dernier = l.id;
     lecture(l, CATS[l.cat], puces('cat', [['tout', 'Tout'], ...Object.entries(CATS)]), (ok) => { noter(l.id, ok); V.lire(); vue.scrollTop = 0; });
   },
-  verbes() {
-    const F = Object.keys(FORMES).filter((f) => FORMES[f].niv === +filt.niv);
-    const f = F.map((x) => [((M.srs['V:' + x] || {}).b || 0) * 0.3 + Math.random() * 2 + (x === dernier ? 1.5 : 0), x]).sort((a, b) => a[0] - b[0])[0][1]; dernier = f;
-    verbe(f, '', puces('niv', [[1, 'Bases'], [2, 'Suite'], [3, 'Avancé']]), (ok) => { noter('V:' + f, ok); V.verbes(); vue.scrollTop = 0; });
+  apprendre() {
+    ex = null; const n = LECONS.filter((l) => faite(l.id)).length, s = suivante(), F = formesOuvertes(), cats = [...new Set(LECONS.map((l) => l.cat))];
+    vue.innerHTML = `<div class="tete">${tete('Apprendre', `${n} sur ${LECONS.length}`)}${s ? `<a class="bt r" href="#lecon-${s.id}">${n ? 'Continuer' : 'Commencer'}</a><p>${mixte(s.titre)}</p>` : ''}</div>
+    <div class="corps"><div class="deux">${btRom()}${F.length > 1 ? `<button class="bt p" data-a="serie" data-v="${F.join()}" data-n="10">Mélanger les verbes</button>` : ''}</div>
+    ${cats.map((c) => `<section><h2>${c}</h2><div class="lecons">${LECONS.filter((l) => l.cat === c).map((l) => `<a href="#lecon-${l.id}"><span>${mixte(l.titre)}</span>${faite(l.id) ? '<em>Faite</em>' : ''}</a>`).join('')}</div></section>`).join('')}</div>`;
+  },
+  lecon(id) {
+    ex = null; const l = LECON[id];
+    vue.innerHTML = `<div class="tete"><a href="#apprendre">Toutes les leçons</a><h1>${mixte(l.titre)}</h1><div style="justify-self:start">${btRom()}</div></div><div class="corps">${coursHTML(l)}<button class="bt r" data-a="quiz" data-v="${id}">Vérifier avec des questions</button>${faite(id) && l.formes.length ? `<h2>Entraîne-toi</h2>${l.formes.map(btForme).join('')}` : ''}</div>`;
   },
   kanji() {
     ex = null;
@@ -317,11 +421,12 @@ const V = {
     const nb = (p) => Object.keys(M.srs).filter((i) => i[0] === p && etat(i) === 'a').length;
     const lus = LECTURES.filter((l) => (M.srs[l.id] || {}).b >= 1).length;
     vue.innerHTML = `<div class="tete"><h1>Tu lis ${lus} texte${lus > 1 ? 's' : ''} sur ${LECTURES.length}</h1><div style="display:grid;gap:7px">${Object.entries(CATS).map(([c, n]) => { const L = LECTURES.filter((l) => l.cat === c), o = L.filter((l) => (M.srs[l.id] || {}).b >= 1).length; return `<div class="barre"><span>${n}</span><i><i style="width:${o / L.length * 100}%"></i></i><span>${o}/${L.length}</span></div>`; }).join('')}</div></div>
-    <div class="corps"><h2>Tes conjugaisons</h2><div class="fg">${Object.entries(FORMES).map(([f, o]) => { const e = etat('V:' + f); return `<div class="${e}"><b>${esc(o.nom)}</b>${LIB[e]}</div>`; }).join('')}</div>
+    <div class="corps"><p><b class="gros">${LECONS.filter((l) => faite(l.id)).length} sur ${LECONS.length}</b>leçons faites</p><h2>Tes conjugaisons</h2><div class="fg">${Object.entries(FORMES).map(([f, o]) => { const e = etat('V:' + f); return `<div class="${e}"><b>${mixte(o.nom)}</b>${LIB[e]}</div>`; }).join('')}</div>
     <div class="deux"><p><b class="gros">${nb('M')}</b>mots acquis</p><p><b class="gros">${nb('K')}</b>kanji acquis</p></div><p class="pt">Acquis : tu réussis encore 3 semaines après.</p>
+    <h2>Affichage</h2><p>Les rōmaji écrivent le japonais en lettres latines. Mieux vaut s’en passer dès que tu peux.</p><div>${btRom()}</div>
     <h2>Mise à jour</h2><p id="maj">Récupère la dernière version en ligne. Ta progression ne bouge pas.</p><button class="bt n" data-a="maj">Mettre à jour l’appli</button>
     <h2>Sauvegarde</h2><p>Ta progression est seulement sur cet appareil. Copie-la de temps en temps.</p><div class="deux"><button class="bt p" data-a="copier">Copier</button><button class="bt p" data-a="restaurer">Restaurer</button></div><textarea id="sauve" aria-label="Sauvegarde" placeholder="Colle ici une sauvegarde, puis touche Restaurer"></textarea><p id="msg" role="status"></p>
-    <h2>Sources</h2><p class="pt">Kanji et lectures : KANJIDIC2, © EDRDG, licence CC BY-SA. Tracés : KanjiVG, © Ulrich Apel, licence CC BY-SA 3.0. Chaque fiche indique d’où vient le sens : « Source », « Reformulé » ou « Traduit ». Les textes et phrases d’exercice sont écrits par Claude, sans relecture par un natif.</p></div>`;
+    <h2>Sources</h2><p class="pt">Kanji et lectures : KANJIDIC2, © EDRDG, licence CC BY-SA. Tracés : KanjiVG, © Ulrich Apel, licence CC BY-SA 3.0. Chaque fiche indique d’où vient le sens : « Source », « Reformulé » ou « Traduit ». Les leçons, textes et phrases d’exercice sont écrits par Claude, sans relecture par un natif.</p></div>`;
   }
 };
 function chercher(q) {
@@ -364,7 +469,7 @@ function ouvrir(c) {
     const r = c === 'ー' ? 'voyelle longue' : /^[っッ]$/.test(c) ? 'consonne doublée' : romaji(c), autre = estKata(c[0]) ? hira(c) : kata(c);
     const ex2 = MOTS.filter((m) => m.t.includes(c)).slice(0, 4), un = T.has(c);
     h = `<div class="haut"><div class="trace">${un ? svgTraits(c) : `<div lang="ja" style="font:${c.length > 1 ? 64 : 104}px/1.6 var(--pin);text-align:center">${c}</div>`}</div><div><h1>${r}</h1><p>${estKata(c[0]) ? 'Katakana' : 'Hiragana'}${c === 'ー' ? '' : `. Dans l’autre alphabet : ${ja(autre)}`}</p></div></div></div>
-    <div class="corps"><p>Un kana note un son. Il n’a pas de sens tout seul.</p><div class="deux">${un ? '<button class="bt p" data-a="rejouer">Revoir le tracé</button>' : ''}${c === 'ー' || /^[っッ]$/.test(c) ? '' : `<button class="bt p" data-a="dire" data-v="${c}">Écouter</button>`}</div>${ex2.length ? `<h2>Dans l’appli</h2><div class="dec">${ex2.map((m) => `<div><strong lang="ja">${esc(m.t)}</strong><span>${esc(m.m)}<small>${romaji(m.k)}</small></span></div>`).join('')}</div>` : ''}`;
+    <div class="corps"><p>Un kana note un son. Il n’a pas de sens tout seul.</p><div class="deux">${un ? '<button class="bt p" data-a="rejouer">Revoir le tracé</button>' : ''}${c === 'ー' || /^[っッ]$/.test(c) ? '' : `<button class="bt p" data-a="dire" data-v="${c}">Écouter</button>`}</div>${ex2.length ? `<h2>Dans l’appli</h2><div class="dec">${ex2.map((m) => `<div><strong lang="ja">${esc(m.t)}</strong><span>${esc(m.m)}<small>${ja(m.k)}${rom(', ' + romaji(m.k))}</small></span></div>`).join('')}</div>` : ''}`;
   }
   fiche.innerHTML = `<div class="tete">${h}<button class="bt n" data-a="fermer">Fermer</button></div>`;
   if (!fiche.open) fiche.showModal();
@@ -396,6 +501,9 @@ async function majAppli(b) {
 
 /* ---------- Actions ---------- */
 const actions = {
+  romaji: () => { M.rom = !M.rom; garder(); majRom(); }, quiz: (b) => quiz(LECON[b.dataset.v]), indice: () => ex.indice(),
+  serie: (b) => serie(b.dataset.v.split(','), +b.dataset.n || 5),
+  aide: (b) => { const l = LECON[b.dataset.v]; fiche.innerHTML = `<div class="tete"><h1>${mixte(l.titre)}</h1></div><div class="corps">${coursHTML(l)}<button class="bt n" data-a="fermer">Fermer</button></div>`; if (!fiche.open) fiche.showModal(); fiche.scrollTop = 0; },
   montrer: () => ex.montrer(), choix: (b) => ex.choix(b.dataset.v), suivant: () => ex.suite(ex.ok), oui: () => ex.suite(true), non: () => ex.suite(false),
   annuler: () => ex.pave.annuler(), vider: () => ex.pave.vider(),
   dire: (b) => dire(b.dataset.v), fiche: (b) => ouvrir(b.dataset.v), fermer: () => fiche.close(), rejouer: () => animer($('.trace svg', fiche)),
@@ -409,20 +517,22 @@ const actions = {
   pad: () => { filt.pad = !filt.pad; V.kanji(); }, plus: () => { filt.max += 80; liste(); },
   aller: () => route(), maj: majAppli,
   copier: async () => { const t = JSON.stringify(M); $('#sauve').value = t; try { await navigator.clipboard.writeText(t); $('#msg').textContent = 'Copié. Colle-la dans une note ou un mail.'; } catch (e) { $('#sauve').select(); $('#msg').textContent = 'Copie le texte ci-dessus à la main.'; } },
-  restaurer: () => { try { const o = JSON.parse($('#sauve').value); if (!o || !o.srs) throw 0; M = lireMemoire(o); garder(); prevue = null; V.progres(); $('#msg').textContent = 'Progression restaurée.'; } catch (e) { $('#msg').textContent = 'Ce texte n’est pas une sauvegarde valide. Rien n’a changé.'; } }
+  restaurer: () => { try { const o = JSON.parse($('#sauve').value); if (!o || !o.srs) throw 0; M = lireMemoire(o); garder(); majRom(); prevue = null; V.progres(); $('#msg').textContent = 'Progression restaurée.'; } catch (e) { $('#msg').textContent = 'Ce texte n’est pas une sauvegarde valide. Rien n’a changé.'; } }
 };
 document.addEventListener('click', (e) => {
   if (e.target === fiche) return fiche.close();
   const b = e.target.closest('[data-a]'); if (b && actions[b.dataset.a]) actions[b.dataset.a](b);
 });
 function route() {
-  const h = location.hash.slice(1), v = V[h] ? h : 'accueil';
+  const h = location.hash.slice(1), lc = h.startsWith('lecon-') && LECON[h.slice(6)], v = lc ? 'apprendre' : h !== 'lecon' && V[h] ? h : 'accueil';
   seance = null; if (v === 'accueil') prevue = null;
   if (fiche.open) fiche.close();
   for (const a of document.querySelectorAll('#nav a')) a.hash.slice(1) === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
-  V[v](); vue.scrollTop = 0;
+  if (lc) V.lecon(lc.id); else V[v]();
+  vue.scrollTop = 0;
 }
 $('#nav').addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && a.hash === location.hash) route(); });
+majRom();
 charger().then(() => { addEventListener('hashchange', route); route(); }).catch(() => { vue.innerHTML = '<div class="tete"><h1>Le dictionnaire n’a pas pu se charger</h1><p>Vérifie ta connexion, puis rouvre l’appli.</p></div>'; });
 if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* aperçu sans mode hors ligne */ }
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) { /* facultatif */ }

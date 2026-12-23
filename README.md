@@ -25,7 +25,8 @@ Garde la même adresse : si tu renommes le dépôt, le téléphone repart d'une 
 ## Ajouter du contenu
 
 - Textes à lire : une ligne par texte dans `lectures.js`.
-- Verbes : une ligne par verbe dans `verbes.js`.
+- Leçons : `lecons.js`, le format est expliqué en haut du fichier.
+- Verbes et phrases d'exercice : `verbes.js`.
 - Nouveau fichier : ajoute son nom dans `fichiers.js`.
 
 ## Sources et licences

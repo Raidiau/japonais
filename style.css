@@ -54,3 +54,11 @@ dialog .tete{padding:18px 20px 20px}dialog .corps{padding:18px 20px 24px}.trace{
 textarea{width:100%;min-height:90px;border:2px solid var(--n);border-radius:6px;padding:10px;font-size:16px}.pt{font-size:15px}
 .conf{border:2px solid var(--n);border-radius:6px;padding:12px;display:grid;gap:10px;font-size:16px}.conf p b{display:inline-block;padding:1px 8px;margin-right:5px;background:var(--n);color:#fff;font-weight:900}.conf.c1{border-color:var(--r)}.conf.c1 p b{background:var(--r)}.conf.c2 p b{background:var(--j);color:var(--n)}
 .liste em{font-style:normal;font-size:13px;font-weight:700;color:var(--rt);border:1px solid;border-radius:4px;padding:0 5px;margin-right:6px}
+.rom{display:none}.avecrom .rom{display:inline}.avecrom p.rom{display:block;font-size:15px}
+.aide,.piege{padding:11px 13px;background:#fff3c4;border-radius:6px}.piege b{display:inline-block;margin-right:5px;padding:1px 8px;background:var(--r);color:#fff}
+.exemple{border:2px solid var(--n);border-radius:6px;padding:12px 14px}.exemple summary{min-height:44px;display:flex;align-items:center;font-weight:700;text-decoration:underline;cursor:pointer}.exemple details .bt{margin-top:12px}
+.rep.un{display:grid;gap:10px}
+.mots{border-top:1px solid var(--l)}.mots button{width:100%;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:12px;align-items:center;text-align:left;padding:9px 0;border:0;border-bottom:1px solid var(--l);background:#fff}.mots b{font-size:23px;line-height:1.25}.mots small{display:block;font-size:15px;color:var(--rt)}
+.lecons{border-top:1px solid var(--l);margin-top:8px}.lecons a{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:8px 0;border-bottom:1px solid var(--l);text-decoration:none;font-weight:700}.lecons em{flex:none;font-style:normal;font-size:14px;padding:2px 9px;background:var(--n);color:#fff;border-radius:4px}
+.carte{display:block;padding:13px 15px;border:2px solid var(--n);border-radius:6px;text-decoration:none}.carte small{display:block;font-size:15px}.carte b{font-size:20px;line-height:1.25;font-weight:900}
+.corps>p span[lang=ja],.verdict p:not(.kana) span[lang=ja]{word-break:keep-all;overflow-wrap:anywhere}

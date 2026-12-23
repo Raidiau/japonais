@@ -87,12 +87,14 @@ const LECTURES = LECTURES_TXT.trim().split('\n').map((l) => {
   const jp = segs.map((x) => x.t).join('');
   return { id: 'L:' + jp, cat, fr, segs, jp };
 });
+// Lectures valables seulement collées à un autre mot : 焼き魚 (ざかな), 非常口 (ぐち)… on ne les révise pas seules
+const COLLES = /^(魚|口|日|引)$/;
 // Mots à réviser : tirés des lectures, sans les particules ni les mots purement grammaticaux
 const MOTS = [];
 {
   const vus = new Set();
   for (const l of LECTURES) for (const s of l.segs) {
-    if (!s.m || vus.has(s.t) || /^[ぁ-ん]+$/.test(s.t) || /forme en|sans /.test(s.m)) continue;
+    if (!s.m || vus.has(s.t) || COLLES.test(s.t) || /^[ぁ-ん]+$/.test(s.t) || /forme en|sans /.test(s.m)) continue;
     vus.add(s.t); MOTS.push({ id: 'M:' + s.t, ...s, src: l });
   }
 }
