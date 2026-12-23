@@ -35,7 +35,7 @@ const romSeg = (s) => { const r = romaji(s.k || s.t); return s.t.endsWith('は')
 const INV = Object.entries(ROM).filter(([k]) => !/[ぢづを]/.test(k)).map(([k, r]) => [r, k]).concat([['wo', 'を'], ['si', 'し'], ['ti', 'ち'], ['tu', 'つ'], ['hu', 'ふ']]).sort((a, b) => b[0].length - a[0].length);
 const rom = (h, b = 'span') => `<${b} class="rom">${h}</${b}>`; // affiché seulement si les rōmaji sont activés
 // Texte français contenant du japonais
-const mixte = (s) => esc(s).replace(/[\u3040-\u30ff\u3400-\u9fff]+/g, (m) => `<span lang="ja">${m}</span>`);
+const mixte = (s) => esc(s).replace(/« /g, '«\u00a0').replace(/ (?=[»?!:;])/g, '\u00a0').replace(/[\u3040-\u30ff\u3400-\u9fff]+/g, (m) => `<span lang="ja">${m}</span>`);
 function versKana(s) {
   let o = '';
   while (s) {
@@ -63,7 +63,7 @@ try { speechSynthesis.getVoices(); } catch (e) { /* pas de synthèse vocale */ }
 const CLE = 'japonais-v1', PAS = [0, 1, 3, 7, 21, 60];
 const jour = () => { const d = new Date(); return Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); };
 let M = { srs: {}, perso: [], vus: 0, rom: false, lecons: {}, tampons: {}, ecoute: true };
-const lireMemoire = (o) => ({ srs: o && typeof o.srs === 'object' && o.srs || {}, perso: Array.isArray(o && o.perso) ? o.perso.filter((k) => typeof k === 'string' && [...k].length === 1) : [], vus: +(o && o.vus) || 0, rom: !!(o && o.rom), lecons: o && typeof o.lecons === 'object' && o.lecons || {}, tampons: o && typeof o.tampons === 'object' && o.tampons || {}, ecoute: !(o && o.ecoute === false) });
+const lireMemoire = (o) => ({ srs: o && typeof o.srs === 'object' && o.srs || {}, perso: Array.isArray(o && o.perso) ? o.perso.filter((k) => typeof k === 'string' && [...k].length === 1) : [], vus: +(o && o.vus) || 0, rom: !!(o && o.rom), lecons: o && typeof o.lecons === 'object' && o.lecons || {}, tampons: o && typeof o.tampons === 'object' && o.tampons || {}, ecoute: !(o && o.ecoute === false), etapes: o && typeof o.etapes === 'object' && o.etapes || {} });
 try { M = lireMemoire(JSON.parse(localStorage.getItem(CLE))); } catch (e) { /* première ouverture */ }
 const majRom = () => { document.body.classList.toggle('avecrom', M.rom); for (const b of document.querySelectorAll('[data-a=romaji]')) { b.textContent = M.rom ? 'Rōmaji : oui' : 'Rōmaji : non'; b.setAttribute('aria-pressed', M.rom); } };
 const btRom = () => `<button class="bt p" data-a="romaji" aria-pressed="${M.rom}">Rōmaji : ${M.rom ? 'oui' : 'non'}</button>`;
@@ -350,10 +350,13 @@ function scene(id) {
 }
 
 /* ---------- Leçons ---------- */
-const faite = (id) => id in M.lecons, suivante = () => LECONS.find((l) => !faite(l.id));
+const ligneLecon = (l) => `<a href="#lecon-${l.id}" class="${faite(l.id) ? 'faite' : ''}"><i aria-hidden="true">${faite(l.id) ? '✓' : ''}</i><span>${mixte(l.titre)}${faite(l.id) ? '<small>Faite</small>' : ''}</span></a>`;
+const faite = (id) => id in M.lecons, suivante = () => { for (const e of PARCOURS) for (const id of e.lecons) if (!faite(id)) return LECON[id]; };
+// Une étape sans leçon (les kana) se coche à la main ; les autres se cochent toutes seules
+const etapeFaite = (e) => e.lecons.length ? e.lecons.every(faite) : !!M.etapes[e.id], etapeEnCours = () => PARCOURS.find((e) => !etapeFaite(e));
 const mots = (L) => `<div class="mots">${L.map((m) => `<button data-a="dire" data-v="${esc(m.k)}"><b lang="ja">${esc(m.t)}</b><span>${esc(m.m)}<small>${m.k !== m.t ? ja(m.k) : ''}${rom((m.k !== m.t ? ', ' : '') + romaji(m.k))}</small></span></button>`).join('')}</div><p class="pt">Touche un mot pour l’entendre.</p>`;
 const coursHTML = (l) => l.corps.map((c) => c.c === 'T' ? `<p>${mixte(c.t)}</p>` : c.c === '!' ? `<p class="piege"><b>Piège</b> ${mixte(c.t)}</p>` : c.c === 'E'
-  ? `<div class="exemple"><p class="phrase" lang="ja">${c.segs.map((s) => esc(s.t)).join('')}</p><p class="kana">${ja(c.segs.map((s) => s.k || s.t).join(''))}</p>${romPhrase(c.segs)}<p>${mixte(c.fr)}</p><details><summary>Mot par mot</summary>${decomp(c.segs)}${ecoute(c.segs.map((s) => s.t).join(''))}</details></div>` : mots(l.mots)).join('')
+  ? `<div class="exemple"><p class="phrase" lang="ja">${c.segs.map((s) => esc(s.t)).join('<wbr>')}</p><p class="kana">${ja(c.segs.map((s) => s.k || s.t).join(''))}</p>${romPhrase(c.segs)}<p>${mixte(c.fr)}</p><details><summary>Mot par mot</summary>${decomp(c.segs)}${ecoute(c.segs.map((s) => s.t).join(''))}</details></div>` : mots(l.mots)).join('')
   || mots(l.mots);
 const nf = (n) => n.toLocaleString('fr-FR').replace(/\s/g, '\u00a0');
 const alea = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -523,7 +526,7 @@ const V = {
     const lire = prevue.filter((x) => x.m === 'l' && !/^K/.test(x.id)).length, oreille = prevue.filter((x) => x.m === 'e').length, trace = prevue.filter((x) => x.id[0] === 'K').length;
     const court = LECTURES.filter((l) => l.cat === 'menu' && l.jp.length >= 2 && l.jp.length <= 5), j = jour(), mur = [0, 1, 2].map((i) => court[(j * 3 + i) % court.length]);
     vue.innerHTML = `<div class="tete"><div class="ligne"><h1>Ta séance du jour</h1><a href="#progres">Progrès</a></div><div class="mur" lang="ja">${mur.map((l) => `<span>${esc(l.jp)}</span>`).join('')}</div></div>
-    <div class="corps">${suivante() ? `<a class="carte" href="#lecon-${suivante().id}"><small>${Object.keys(M.lecons).length ? 'Prochaine leçon' : 'Commence par cette leçon'}</small><b>${mixte(suivante().titre)}</b></a>` : ''}<div class="seance"><div><span>À lire</span><b>${lire}</b></div><div><span>À écouter</span><b>${oreille}</b></div><div><span>Kanji à tracer</span><b>${trace}</b></div></div>
+    <div class="corps">${Object.keys(M.lecons).length ? '' : '<a class="carte" href="#parcours"><small>Tu débutes ?</small><b>Par où commencer</b></a>'}${suivante() ? `<a class="carte" href="#lecon-${suivante().id}"><small>${Object.keys(M.lecons).length ? 'Prochaine leçon' : 'Commence par cette leçon'}</small><b>${mixte(suivante().titre)}</b></a>` : ''}<div class="seance"><div><span>À lire</span><b>${lire}</b></div><div><span>À écouter</span><b>${oreille}</b></div><div><span>Kanji à tracer</span><b>${trace}</b></div></div>
     ${prevue.length ? `<button class="bt r" data-a="seance"><span>Commencer</span></button>` : '<p>Tout est fait pour aujourd’hui. Tu peux continuer librement avec Lire, Apprendre et Voyage.</p>'}
     ${formesOuvertes().length ? '' : '<p class="pt">Les conjugaisons arrivent dans la séance dès que tu as fait leur leçon.</p>'}
     ${kanjiPerso().length ? '' : '<p class="pt">Pour avoir des kanji à tracer, ajoute-les depuis leur fiche dans le dictionnaire.</p>'}</div>`;
@@ -537,9 +540,24 @@ const fin = (ok) => { noter(l.id, ok); tour++; V.lire(); vue.scrollTop = 0; }, F
   },
   apprendre() {
     ex = null; const n = LECONS.filter((l) => faite(l.id)).length, s = suivante(), F = formesOuvertes(), cats = [...new Set(LECONS.map((l) => l.cat))];
-    vue.innerHTML = `<div class="tete">${tete('Apprendre', `${n} sur ${LECONS.length}`)}${s ? `<a class="bt r" href="#lecon-${s.id}">${n ? 'Continuer' : 'Commencer'}</a><p>${mixte(s.titre)}</p>` : ''}</div>
-    <div class="corps"><div class="deux">${btRom()}${F.length > 1 ? `<button class="bt p" data-a="serie" data-v="${F.join()}" data-n="10">Mélanger les verbes</button>` : ''}</div>
-    ${cats.map((c) => `<section><h2>${c}</h2><div class="lecons">${LECONS.filter((l) => l.cat === c).map((l) => `<a href="#lecon-${l.id}"><span>${mixte(l.titre)}</span>${faite(l.id) ? '<em>Faite</em>' : ''}</a>`).join('')}</div></section>`).join('')}<section><h2>Mode avancé</h2><p>Sans choix proposés : tu vois un mot, tu écris sa lecture. Facultatif, à garder pour plus tard.</p><button class="bt n" style="width:100%;margin-top:10px" data-a="ecrire">8 mots à écrire</button></section></div>`;
+    const c = etapeEnCours();
+    vue.innerHTML = `<div class="tete">${tete('Apprendre', `${n} sur ${LECONS.length}`)}${s ? `<div><p class="pt">${n ? 'Prochaine leçon' : 'Première leçon'}</p><p class="sens">${mixte(s.titre)}</p></div><a class="bt r" href="#lecon-${s.id}">${n ? 'Continuer' : 'Commencer'}</a>` : '<p>Tu as fait toutes les leçons.</p>'}</div>
+    <div class="corps large"><a class="carte" href="#parcours"><small>Par où commencer, dans quel ordre</small><b>${c ? `Étape ${PARCOURS.indexOf(c) + 1} : ${mixte(c.titre)}` : 'Toutes les étapes sont faites'}</b></a>
+    <section><h2>Toutes les leçons</h2><p class="pt">Touche un thème pour l’ouvrir.</p><div class="themes">${cats.map((x) => { const L = LECONS.filter((l) => l.cat === x), k = L.filter((l) => faite(l.id)).length; return `<details ${s && s.cat === x ? 'open' : ''}><summary><span>${x}<small>${k === L.length ? 'Tout est fait' : `${k} sur ${L.length}`}</small></span></summary><div class="lecons">${L.map(ligneLecon).join('')}</div></details>`; }).join('')}</div></section>
+    <section><h2>S’entraîner</h2>${F.length > 1 ? `<p>Un mélange des formes de verbes que tu as déjà vues.</p><button class="bt" data-a="serie" data-v="${F.join()}" data-n="10">10 phrases de verbes</button>` : ''}<p>Mode avancé : tu vois un mot, tu écris sa lecture, sans choix proposés. À garder pour plus tard.</p><button class="bt" data-a="ecrire">8 mots à écrire</button></section>
+    <section><h2>Affichage</h2><div>${btRom()}</div></section></div>`;
+  },
+  parcours() {
+    ex = null; const n = PARCOURS.filter(etapeFaite).length, c = etapeEnCours();
+    vue.innerHTML = `<div class="tete"><a href="#apprendre">Toutes les leçons</a>${tete('Par où commencer', `${n} sur ${PARCOURS.length}`)}<p>L’ordre conseillé quand on part de zéro. Tu peux sauter ce que tu sais déjà.</p></div><div class="corps">
+    <div class="etapes">${PARCOURS.map((e, i) => { const f = etapeFaite(e), k = e.lecons.filter(faite).length; return `<details ${e === c ? 'open' : ''} class="${f ? 'faite' : e === c ? 'ici' : ''}"><summary><i>${i + 1}</i><span>${mixte(e.titre)}<small>${f ? 'Fait' : e === c ? 'Tu en es là' : ''}${!f && k ? `${e === c ? ', ' : ''}${k} sur ${e.lecons.length} leçons` : ''}</small></span></summary><div>
+      <p>${mixte(e.pourquoi)}</p><p class="aide"><b>Tu peux passer à la suite quand</b> ${mixte(e.quand)}</p>
+      ${e.kana ? `<button class="bt n" data-a="kana" data-v="${e.kana}">Ouvrir le tableau</button><button class="bt" data-a="etape" data-v="${e.id}">${f ? 'Je veux les revoir' : 'Je les connais'}</button>` : ''}
+      ${e.lecons.length ? `<div class="lecons">${e.lecons.map((id) => ligneLecon(LECON[id])).join('')}</div>` : ''}
+      ${e.lien ? `<a class="bt" href="#${e.lien[0]}">${e.lien[1]}</a>` : ''}</div></details>`; }).join('')}</div>
+    <h2>Pendant tout ce temps</h2><ul>${REPERES.tous.map((x) => `<li>${mixte(x)}</li>`).join('')}</ul>
+    <h2>Ce qui peut attendre</h2><ul>${REPERES.attendre.map((x) => `<li>${mixte(x)}</li>`).join('')}</ul>
+    <h2>D’où vient cet ordre</h2><p>Claude l’a établi en comparant trois méthodes. Elles se rejoignent sur l’essentiel, pas sur tout.</p>${REPERES.sources.map(([n, u, d]) => `<p><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a><br>${mixte(d)}</p>`).join('')}<p class="pt">Ici, le négatif et le passé familiers passent avant て, alors que Genki fait l’inverse : la leçon sur て s’appuie dessus.</p></div>`;
   },
   voyage() {
     ex = null; const n = LIEUX.filter((l) => l.id in M.tampons).length;
@@ -690,6 +708,8 @@ const actions = {
   seance: () => { seance = { q: prevue.slice(), fait: 0, ok: 0, rate: [] }; jouer(); },
   filtre: (b) => { filt[b.dataset.c] = b.dataset.v; filt.max = 40; dernier = null; const s = b.parentNode.scrollLeft, c = b.dataset.c; if (c === 'dico') filt.q = ''; route(); const p = $(`[data-c="${c}"]`); if (p) p.parentNode.scrollLeft = s; },
   pad: () => { filt.pad = !filt.pad; V.kanji(); }, plus: () => { filt.max += 80; liste(); },
+  kana: (b) => { filt.mode = 'kana'; filt.kana = b.dataset.v; location.hash = 'kanji'; },
+  etape: (b) => { const i = b.dataset.v, y = vue.scrollTop; if (M.etapes[i]) delete M.etapes[i]; else M.etapes[i] = jour(); garder(); V.parcours(); vue.scrollTop = M.etapes[i] ? 0 : y; },
   aller: () => route(), maj: majAppli,
   copier: async () => { const t = JSON.stringify(M); $('#sauve').value = t; try { await navigator.clipboard.writeText(t); $('#msg').textContent = 'Copié. Colle-la dans une note ou un mail.'; } catch (e) { $('#sauve').select(); $('#msg').textContent = 'Copie le texte ci-dessus à la main.'; } },
   restaurer: () => { try { const o = JSON.parse($('#sauve').value); if (!o || !o.srs) throw 0; M = lireMemoire(o); garder(); majRom(); prevue = null; V.progres(); $('#msg').textContent = 'Progression restaurée.'; } catch (e) { $('#msg').textContent = 'Ce texte n’est pas une sauvegarde valide. Rien n’a changé.'; } }
@@ -703,7 +723,7 @@ function route() {
   try { speechSynthesis.cancel(); } catch (e) { /* rien à arrêter */ }
   seance = null; if (v === 'accueil') prevue = null;
   if (fiche.open) fiche.close();
-  for (const a of document.querySelectorAll('#nav a')) a.hash.slice(1) === (v === 'progres' ? 'accueil' : v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  for (const a of document.querySelectorAll('#nav a')) a.hash.slice(1) === (v === 'progres' ? 'accueil' : v === 'parcours' ? 'apprendre' : v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   if (lc) V.lecon(lc.id); else if (li) V.lieu(li.id); else V[v]();
   vue.scrollTop = 0;
 }
@@ -712,5 +732,5 @@ majRom();
 charger().then(() => { addEventListener('hashchange', route); route(); }).catch(() => { vue.innerHTML = '<div class="tete"><h1>Le dictionnaire n’a pas pu se charger</h1><p>Vérifie ta connexion, puis rouvre l’appli.</p></div>'; });
 if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* aperçu sans mode hors ligne */ }
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) { /* facultatif */ }
-self.__test = { composer, itEcoute, norme, sensDuel, GEN, questions, reconnaitre, T: () => T, K: () => K, chercher, romaji, versKana, noter, M: () => M };
+self.__test = { suivante, composer, itEcoute, norme, sensDuel, GEN, questions, reconnaitre, T: () => T, K: () => K, chercher, romaji, versKana, noter, M: () => M };
 }

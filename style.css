@@ -1,7 +1,7 @@
 :root{color-scheme:light;--j:#ffd23f;--jo:#e0ae12;--r:#c8201a;--rt:#b81c16;--n:#1a1a1a;--l:#d9d9d9;--b:#1f4fa3;--jp:'Zen Kaku Gothic New','Noto Sans JP','Noto Sans CJK JP',sans-serif;--pin:'Yuji Syuku','Noto Serif JP','Noto Serif CJK JP',serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:#fff;color:var(--n);font:500 17px/1.4 var(--jp);display:flex;flex-direction:column;overflow:hidden}
+body{margin:0;background:#fff;color:var(--n);font:500 17px/1.5 var(--jp);display:flex;flex-direction:column;overflow:hidden}
 h1,h2,p{margin:0}h1{font-size:29px;line-height:1.12;font-weight:900}h2{font-size:20px;line-height:1.2;font-weight:900}
 a{color:var(--n)}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--b);outline-offset:2px}
@@ -59,7 +59,7 @@ textarea{width:100%;min-height:90px;border:2px solid var(--n);border-radius:6px;
 .exemple{border:2px solid var(--n);border-radius:6px;padding:12px 14px}.exemple summary{min-height:44px;display:flex;align-items:center;font-weight:700;text-decoration:underline;cursor:pointer}.exemple details .bt{margin-top:12px}
 .rep.un{display:grid;gap:10px}
 .mots{border-top:1px solid var(--l)}.mots button{width:100%;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:12px;align-items:center;text-align:left;padding:9px 0;border:0;border-bottom:1px solid var(--l);background:#fff}.mots b{font-size:23px;line-height:1.25}.mots small{display:block;font-size:15px;color:var(--rt)}
-.lecons{border-top:1px solid var(--l);margin-top:8px}.lecons a{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:8px 0;border-bottom:1px solid var(--l);text-decoration:none;font-weight:700}.lecons em{flex:none;font-style:normal;font-size:14px;padding:2px 9px;background:var(--n);color:#fff;border-radius:4px}
+.lecons a{display:flex;align-items:center;gap:14px;min-height:62px;padding:12px 0;border-top:1px solid var(--l);text-decoration:none;font-weight:700;line-height:1.35}.lecons i{flex:none;width:26px;height:26px;border:2px solid #8a8a8a;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:15px;font-weight:900;line-height:1}.lecons .faite i{background:var(--n);border-color:var(--n);color:#fff}.lecons small{display:block;font-size:14px;font-weight:400}
 .carte{display:block;padding:13px 15px;border:2px solid var(--n);border-radius:6px;text-decoration:none}.carte small{display:block;font-size:15px}.carte b{font-size:20px;line-height:1.25;font-weight:900}
 .corps>p span[lang=ja],.verdict p:not(.kana) span[lang=ja]{word-break:keep-all;overflow-wrap:anywhere}
 .tete.bleu{background:var(--b);color:#fff}.tete.bleu .puces button[aria-pressed=true]{background:#fff;color:var(--b);border-color:#fff}
@@ -72,6 +72,16 @@ textarea{width:100%;min-height:90px;border:2px solid var(--n);border-radius:6px;
 .grandm{min-height:70vh;align-content:center;text-align:center}.grandm p{font-size:clamp(38px,11vw,64px);line-height:1.35;font-weight:900}.grandm small{font-size:17px}
 .grandm p{word-break:keep-all;overflow-wrap:anywhere}
 .mots mark{background:var(--j);color:var(--n);padding:0 2px;font-weight:700}.mots em{font-style:normal;font-size:13px;border:1px solid;border-radius:4px;padding:0 5px;color:var(--rt)}
-#vue>div>h2+p{margin-top:8px}
+.corps>div>h2+p{margin-top:8px}
 .mission{border-left:6px solid var(--r);padding:4px 0 4px 14px}.mission span{display:block;font-size:14px;color:var(--rt)}.mission b{font-size:19px;line-height:1.35}
 .rep .autre{font-size:16px;font-weight:400;margin-top:2px}
+.etapes{border-top:2px solid var(--n)}.etapes details{border-bottom:1px solid var(--l)}.etapes summary{display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 0;cursor:pointer;list-style:none}.etapes summary::-webkit-details-marker{display:none}.etapes summary i{flex:none;width:40px;height:40px;border:2px solid var(--n);border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:18px}.etapes .faite summary i{background:var(--n);color:#fff}.etapes .ici summary i{background:var(--j)}.etapes summary span{font-size:19px;font-weight:900;line-height:1.25}.etapes small{display:block;font-size:14px;font-weight:400}.etapes details>div{display:grid;gap:12px;padding:2px 0 18px}.etapes .lecons{margin-top:0}.corps ul{margin:0;padding-left:20px;display:grid;gap:8px}
+/* respiration */
+.corps.large{gap:34px;padding-bottom:40px}.corps section{display:grid;gap:12px}
+.themes{display:grid;gap:12px}.themes details{border:2px solid var(--n);border-radius:6px;padding:0 16px}.themes summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px;padding:10px 0;cursor:pointer;list-style:none;font-size:19px;font-weight:900;line-height:1.3}.themes summary::-webkit-details-marker{display:none}.themes summary small{display:block;font-size:15px;font-weight:400}.themes summary::after{content:'';flex:none;width:11px;height:11px;margin:0 4px 5px 0;border:solid var(--n);border-width:0 3px 3px 0;transform:rotate(45deg)}.themes details[open] summary::after{transform:rotate(225deg);margin-bottom:-5px}
+.etapes summary{min-height:76px;padding:12px 0}.etapes details>div{gap:16px;padding:4px 0 26px}.corps ul{gap:12px}
+.corps>h2:not(:first-child),.corps>div>h2:not(:first-child){margin-top:16px}.corps>h2+p{margin-top:-8px}
+.mots button{padding:12px 0}.mots small{font-size:16px}.liste button{padding:12px 0}.exemple{padding:16px}.exemple>p+p,.exemple>div{margin-top:8px}
+h1 [lang=ja],.sens [lang=ja],.carte [lang=ja],.lecons [lang=ja],.fg [lang=ja],.etapes [lang=ja]{word-break:keep-all;overflow-wrap:anywhere}.phrase{word-break:keep-all;overflow-wrap:anywhere}
+.seance div{padding:12px 0}nav a{font-size:12.5px}
+.tete .ligne>b{flex:none;white-space:nowrap}

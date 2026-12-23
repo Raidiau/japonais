@@ -32,6 +32,7 @@ Garde la même adresse : si tu renommes le dépôt, le téléphone repart d'une 
 
 - Textes à lire : une ligne par texte dans `lectures.js`.
 - Leçons : `lecons.js`, le format est expliqué en haut du fichier.
+- Ordre conseillé pour débuter : `parcours.js`. Une nouvelle leçon doit aussi y être ajoutée.
 - Verbes et phrases d'exercice : `verbes.js`.
 - Phrases et scènes de voyage : `voyage.js`. Kanji à ne pas confondre : `duels.js`.
 - Nouveau fichier : ajoute son nom dans `fichiers.js`.
