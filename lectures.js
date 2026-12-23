@@ -88,7 +88,7 @@ const LECTURES = LECTURES_TXT.trim().split('\n').map((l) => {
   return { id: 'L:' + jp, cat, fr, segs, jp };
 });
 // Lectures valables seulement collées à un autre mot : 焼き魚 (ざかな), 非常口 (ぐち)… on ne les révise pas seules
-const COLLES = /^(魚|口|日|引)$/;
+const COLLES = /^(魚|口|日|引|中|丼|場|停|新|室|線|要|定休)$/;
 // Mots à réviser : tirés des lectures, sans les particules ni les mots purement grammaticaux
 const MOTS = [];
 {
