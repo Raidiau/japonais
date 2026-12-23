@@ -73,3 +73,5 @@ textarea{width:100%;min-height:90px;border:2px solid var(--n);border-radius:6px;
 .grandm p{word-break:keep-all;overflow-wrap:anywhere}
 .mots mark{background:var(--j);color:var(--n);padding:0 2px;font-weight:700}.mots em{font-style:normal;font-size:13px;border:1px solid;border-radius:4px;padding:0 5px;color:var(--rt)}
 #vue>div>h2+p{margin-top:8px}
+.mission{border-left:6px solid var(--r);padding:4px 0 4px 14px}.mission span{display:block;font-size:14px;color:var(--rt)}.mission b{font-size:19px;line-height:1.35}
+.rep .autre{font-size:16px;font-weight:400;margin-top:2px}

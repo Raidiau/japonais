@@ -344,4 +344,67 @@ function nombre(n) { // de 1 à 99 999
 }
 const HK = ['', 'いち', 'に', 'さん', 'よ', 'ご', 'ろく', 'しち', 'はち', 'く', 'じゅう', 'じゅういち', 'じゅうに'];
 const MOIS = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-if (typeof module !== 'undefined') module.exports = { LECONS, nombre, HK, MOIS };
+// Ce que donneraient les mauvaises réponses en japonais : question > réponse|japonais|lecture
+const AUTRES = {};
+for (const x of `
+Que veut dire 駅です。?
+C'était la gare.|駅でした。|えきでした。
+Où est la gare ?|駅はどこですか。|えきはどこですか。
+Que veut dire トイレは二階です。?
+Il y a deux toilettes.|トイレは二つあります。|トイレはふたつあります。
+Où sont les toilettes ?|トイレはどこですか。|トイレはどこですか。
+Que veut dire 私も。?
+Avec moi.|私と。|わたしと。
+C'est à moi.|私のです。|わたしのです。
+Que veut dire どこ ?
+Quand|いつ|いつ
+Qui|誰|だれ
+Que veut dire ここ ?
+Là-bas|あそこ|あそこ
+Où|どこ|どこ
+Que veut dire 行きません ?
+J'y suis allé|行きました|いきました
+Allons-y|行きましょう|いきましょう
+Que veut dire 買わなかった ?
+Je n'achète pas|買わない|かわない
+J'ai acheté|買った|かった
+Que veut dire 食べています ?
+J'ai mangé|食べました|たべました
+Mangez, s'il vous plaît|食べてください|たべてください
+Que demande 触らないでください ? (触る = toucher)
+De toucher doucement|優しく触ってください|やさしくさわってください
+De se laver les mains|手を洗ってください|てをあらってください
+Que demande 使えますか ?
+Voulez-vous l'utiliser ?|使いたいですか|つかいたいですか
+L'avez-vous utilisé ?|使いましたか|つかいましたか
+Que veut dire 降ったら ?
+Il a plu|降った|ふった
+Il ne pleut pas|降らない|ふらない
+Que veut dire 呼ばれる ?
+Pouvoir appeler|呼べる|よべる
+Vouloir appeler|呼びたい|よびたい
+食べられる peut vouloir dire…
+Vouloir manger|食べたい|たべたい
+Un panneau finit par 禁止. Que retenir ?
+C'est gratuit|無料|むりょう
+C'est en travaux|工事中|こうじちゅう
+使用中 sur une porte de toilettes :
+C'est libre|空き|あき
+C'est en panne|故障中|こしょうちゅう
+頭上注意 demande de faire attention…
+aux pieds|足元注意|あしもとちゅうい
+au chien|犬に注意|いぬにちゅうい
+準備中 sur la porte : tu peux entrer ?
+Oui, c'est ouvert|営業中|えいぎょうちゅう
+Oui, mais sans payer|入場無料|にゅうじょうむりょう
+五割引, c'est…
+5 % de réduction|5%引き|ごパーセントびき
+現金のみ veut dire…
+Carte uniquement|カードのみ|カードのみ
+Prix réduit|値下げ|ねさげ
+牛丼 est…
+une fondue de porc|豚鍋|ぶたなべ
+un poisson cru|刺身|さしみ
+`.trim().split('\n')) { const r = x.split('|'); if (r.length === 1) AUTRES['_'] = AUTRES[x] = {}; else AUTRES['_'][r[0]] = [r[1], r[2]]; }
+delete AUTRES['_'];
+if (typeof module !== 'undefined') module.exports = { AUTRES, LECONS, nombre, HK, MOIS };

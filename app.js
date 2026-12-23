@@ -336,7 +336,7 @@ function scene(id) {
     }
     const p = l.pas[i], R = p.rep.map(phraseRef), bonne = R[0].jp, son = texteSon(p.segs);
     ex = { suite() { i++; pose(); } };
-    vue.innerHTML = `<div class="tete bleu">${tete(l.titre, `${i + 1} sur ${l.pas.length}`)}<p class="sens">${esc(p.but)}</p></div><div class="corps"><p>On te dit :</p><div class="bulle">${btSon(son)}<div id="dit"><button class="bt p" data-a="lirebulle">Lire la phrase</button></div></div><p><b>Que réponds-tu ?</b></p><div class="rep un">${melange(R).map((x) => `<button data-a="choix" data-v="${esc(x.jp)}" lang="ja">${esc(x.jp)}<small lang="ja">${esc(kanaDe(x.segs))}</small></button>`).join('')}</div><div class="corps" id="bas" style="padding:0" aria-live="polite"></div></div>`;
+    vue.innerHTML = `<div class="tete bleu">${tete(l.titre, `${i + 1} sur ${l.pas.length}`)}</div><div class="corps"><p>On te dit :</p><div class="bulle">${btSon(son)}<div id="dit"><button class="bt p" data-a="lirebulle">Lire la phrase</button></div></div><div class="mission"><span>À toi</span><b>${esc(p.but)}</b></div><div class="rep un">${melange(R).map((x) => `<button data-a="choix" data-v="${esc(x.jp)}" lang="ja">${esc(x.jp)}<small lang="ja">${esc(kanaDe(x.segs))}</small></button>`).join('')}</div><div class="corps" id="bas" style="padding:0" aria-live="polite"></div></div>`;
     const bulle = (fr) => { $('#dit').innerHTML = `<p class="phrase">${ja(jpDe(p.segs))}</p><p class="kana">${ja(kanaDe(p.segs))}</p>${romPhrase(p.segs)}${fr ? `<p>${esc(p.fr)}</p>` : ''}`; };
     ex.lirebulle = () => bulle(false);
     ex.choix = (v) => {
@@ -359,22 +359,32 @@ const nf = (n) => n.toLocaleString('fr-FR').replace(/\s/g, '\u00a0');
 const alea = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const qcm = (q, ok, faux, exp, grand) => ({ q, ok, opts: melange([ok, ...[...new Set(faux)].filter((x) => x !== ok).slice(0, 3)]), ex: exp, grand });
 const JOURS = { 1: 'ついたち', 2: 'ふつか', 3: 'みっか', 4: 'よっか', 5: 'いつか', 6: 'むいか', 7: 'なのか', 8: 'ようか', 9: 'ここのか', 10: 'とおか', 14: 'じゅうよっか', 20: 'はつか', 24: 'にじゅうよっか' };
+const jourK = (d) => JOURS[d] || nombre(d).k.replace(/なな$/, 'しち').replace(/きゅう$/, 'く') + 'にち', moisK = (m) => ({ 4: 'し', 7: 'しち', 9: 'く' }[m] || nombre(m).k) + 'がつ';
+const heureJP = (o) => { // « 14 h 30 » : 午後二時半. Midi et minuit à part, pour ne pas prêter à confusion
+  const [H, D] = o.split(' h').map((x) => x.trim()), h = +H, half = D ? ['半', 'はん'] : ['', ''], hh = h % 12;
+  if (h === 12) return ['十二時' + half[0], 'じゅうにじ' + half[1]];
+  if (!h) return ['午前零時' + half[0], 'ごぜんれいじ' + half[1]];
+  return [`${h > 12 ? '午後' : '午前'}${nombre(hh).t}時${half[0]}`, `${h > 12 ? 'ごご' : 'ごぜん'}${HK[hh]}じ${half[1]}`];
+};
 const GEN = {
   nombre(yen) {
     const n = yen ? alea(3, 98) * 50 : hasard([alea(11, 99), alea(1, 9) * 100, alea(101, 999), alea(1, 9) * 1000 + alea(0, 9) * 100, alea(1, 9) * 10000]), x = nombre(n), s = String(n), f = [];
     for (let i = 0; i < 12; i++) { const d = s.split(''), j = alea(0, d.length - 1); d[j] = String(alea(j ? 0 : 1, 9)); f.push(+d.join('')); }
     f.unshift(n * 10, n > 99 ? Math.round(n / 10) : n + 10);
     const u = yen ? ' yens' : '';
-    return qcm(x.t + (yen ? '円' : ''), nf(n) + u, melange(f).map((y) => nf(y) + u), `${x.t}${yen ? '円' : ''} se lit ${x.k}${yen ? 'えん' : ''}.`, 1);
+    return { ...qcm(x.t + (yen ? '円' : ''), nf(n) + u, melange(f).map((y) => nf(y) + u), `${x.t}${yen ? '円' : ''} se lit ${x.k}${yen ? 'えん' : ''}.`, 1), jp: (o) => { const v = +o.replace(/\D/g, ''), w = v < 1e5 ? nombre(v) : nombre(v / 1e4), y = v < 1e5 ? w : { t: w.t + '万', k: w.k + 'まん' }; // au-delà de 99 999, seulement des multiples de 10 000
+      return [y.t + (yen ? '円' : ''), y.k + (yen ? 'えん' : '')]; } };
   },
   prix: () => GEN.nombre(true),
   heure() {
     const h = alea(1, 11), pm = Math.random() < 0.5, d = Math.random() < 0.5, e = (H, D) => `${(H + 24) % 24} h${D ? ' 30' : ''}`, H = h + (pm ? 12 : 0);
-    return qcm(`${pm ? '午後' : '午前'}${nombre(h).t}時${d ? '半' : ''}`, e(H, d), melange([e(H + 12, d), e(H, !d), e(H + 1, d)]), `Se lit ${pm ? 'ごご' : 'ごぜん'}${HK[h]}じ${d ? 'はん' : ''}. ${pm ? '午後 : après-midi, donc + 12.' : '午前 : le matin.'}`, 1);
+    const q = qcm(`${pm ? '午後' : '午前'}${nombre(h).t}時${d ? '半' : ''}`, e(H, d), melange([e(H + 12, d), e(H, !d), e(H + 1, d)]), `Se lit ${pm ? 'ごご' : 'ごぜん'}${HK[h]}じ${d ? 'はん' : ''}. ${pm ? '午後 : après-midi, donc + 12.' : '午前 : le matin.'}`, 1);
+    return { ...q, jp: heureJP };
   },
   date() {
-    const m = alea(1, 12), d = alea(1, 28), e = (D, X) => `${D === 1 ? '1er' : D} ${MOIS[X]}`, k = JOURS[d] || nombre(d).k.replace(/なな$/, 'しち').replace(/きゅう$/, 'く') + 'にち', a = m % 12 + 1;
-    return qcm(`${nombre(m).t}月${nombre(d).t}日`, e(d, m), melange([e(d, a), e(d % 28 + 1, m), e(d % 28 + 1, a), e(m, d <= 12 ? d : a)]), `Se lit ${{ 4: 'し', 7: 'しち', 9: 'く' }[m] || nombre(m).k}がつ${k}.`, 1);
+    const m = alea(1, 12), d = alea(1, 28), e = (D, X) => `${D === 1 ? '1er' : D} ${MOIS[X]}`, k = jourK(d), a = m % 12 + 1;
+    const q = qcm(`${nombre(m).t}月${nombre(d).t}日`, e(d, m), melange([e(d, a), e(d % 28 + 1, m), e(d % 28 + 1, a), e(m, d <= 12 ? d : a)]), `Se lit ${moisK(m)}${k}.`, 1);
+    return { ...q, jp: (o) => { const [D, X] = o.split(' '), j = parseInt(D, 10), n = MOIS.indexOf(X); return [`${nombre(n).t}月${nombre(j).t}日`, moisK(n) + jourK(j)]; } };
   },
   groupe() {
     const x = hasard(VERBES), n = ['', 'Groupe 1', 'Groupe 2', 'Groupe 3'], pi = x.g === 1 && /[いきしちにひみりえけせてねへめれ]る$/.test(x.k);
@@ -382,12 +392,13 @@ const GEN = {
   }
 };
 function questions(l) {
-  const Q = l.q.map((q) => ({ ...q, opts: melange(q.opts) }));
+  const Q = l.q.map((q) => ({ ...q, opts: melange(q.opts), jp: (o) => (AUTRES[q.q] || {})[o] }));
+  const mot = (o) => { const y = l.mots.find((z) => z.m === o); return y && [y.t, y.k]; }, sens = (o) => { const y = l.mots.find((z) => z.t === o); return y && [y.k, '', y.m]; };
   if (l.gen) { const vus = new Set(); for (let i = 0; i < 80 && vus.size < 6; i++) { const q = GEN[l.gen](); if (!vus.has(q.q) && q.opts.length > 2) { vus.add(q.q); Q.push(q); } } }
   else if (l.mots.length) for (const [i, m] of melange(l.mots).slice(0, l.q.length ? 5 : 8).entries()) {
     const a = melange(l.mots.filter((y) => y !== m)), fin = `${m.t}${m.k !== m.t ? ` se lit ${m.k}` : ''} : ${m.m}.`;
-    if (i % 3 === 2 && peutEcouter()) Q.push({ q: 'Que veut dire ce mot ?', son: m.k, ok: m.m, opts: choisir(m.m, a.filter((y) => y.k !== m.k).map((y) => y.m)), ex: fin });
-    else Q.push(i % 2 ? { ...qcm(`Comment dit-on « ${m.m} » ?`, m.t, a.map((y) => y.t), fin) } : qcm(m.t, m.m, a.map((y) => y.m), fin, 1));
+    if (i % 3 === 2 && peutEcouter()) Q.push({ q: 'Que veut dire ce mot ?', son: m.k, ok: m.m, opts: choisir(m.m, a.filter((y) => y.k !== m.k).map((y) => y.m)), ex: fin, jp: mot });
+    else Q.push(i % 2 ? { ...qcm(`Comment dit-on « ${m.m} » ?`, m.t, a.map((y) => y.t), fin), jp: sens } : { ...qcm(m.t, m.m, a.map((y) => y.m), fin, 1), jp: mot });
   }
   return Q;
 }
@@ -401,6 +412,8 @@ function quiz(l) {
     <div class="corps"><p>${q.grand ? (l.gen === 'groupe' ? 'À quel groupe appartient ce verbe ?' : 'Qu’est-ce que ça veut dire ?') : 'Choisis la bonne réponse.'}</p><div class="rep un">${q.opts.map((o) => `<button data-a="choix" data-v="${esc(o)}">${mixte(o)}</button>`).join('')}</div><div class="corps" id="bas" style="padding:0" aria-live="polite"></div></div>`;
     ex.choix = (v) => {
       if (ex.fait) return; ex.fait = true; const ok = v === q.ok; if (ok) bon++;
+      // Le japonais de chaque proposition, y compris les mauvaises
+      for (const b of vue.querySelectorAll('.rep button')) { const j = q.jp && q.jp(b.dataset.v); if (j) b.insertAdjacentHTML('beforeend', `<small class="autre">${ja(j[0])}${j[1] && j[1] !== j[0] ? ` (${ja(j[1])})` : ''}${rom(', ' + romaji(j[1] || j[0]))}${j[2] ? ` : ${esc(j[2])}` : ''}</small>`); }
       marquer(q.ok, v);
       $('#bas').innerHTML = `<div class="verdict"><b>${ok ? 'Juste.' : 'Raté.'}</b><p>${mixte(q.ex)}</p></div><button class="bt n" data-a="suivant">Suivant</button>`;
       $('#bas .bt.n').scrollIntoView({ block: 'nearest' });
