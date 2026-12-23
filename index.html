@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Appli de japonais</title>
+<meta name="claude:search" content="Application pour apprendre à lire le japonais du quotidien : menus, panneaux, magasins, transports. Séance du jour, conjugaison, dictionnaire de 3 065 kanji avec recherche par tracé au doigt, tableau des kana et suivi des progrès. Couleurs jaune, rouge et noir d'un restaurant japonais.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffd23f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="vue"><div class="tete"><h1>Chargement</h1><p id="charge">Je prépare le dictionnaire.</p></div></main>
+<nav id="nav" aria-label="Menu principal">
+<a href="#accueil"><b lang="ja">家</b>Accueil</a><a href="#lire"><b lang="ja">読</b>Lire</a><a href="#verbes"><b lang="ja">動</b>Verbes</a><a href="#kanji"><b lang="ja">字</b>Kanji</a><a href="#progres"><b lang="ja">道</b>Progrès</a>
+</nav>
+<dialog id="fiche" aria-label="Fiche du caractère"></dialog>
+<script src="fichiers.js"></script>
+<script src="lectures.js"></script>
+<script src="verbes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
